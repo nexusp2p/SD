@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS P2P PRO</title>
+    <style>
+        :root { --gold: #f3ba2f; --bg: #0b0e11; --card: #1e2329; --red: #f6465d; --green: #0ecb81; }
+        body { font-family: sans-serif; background: var(--bg); color: #fff; margin: 0; padding: 10px; }
+        .container { width: 100%; max-width: 500px; margin: auto; }
+        .card { background: var(--card); padding: 15px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #333; position: relative; }
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #444; background: #2b3139; color: #fff; box-sizing: border-box; }
+        button { background: var(--gold); color: #000; font-weight: bold; border: none; cursor: pointer; }
+        .tab-bar { display: flex; gap: 5px; margin-bottom: 15px; }
+        .tab-btn { flex: 1; padding: 10px; background: #333; border-radius: 5px; cursor: pointer; font-size: 11px; text-align: center; }
+        .active { background: var(--gold); color: #000; }
+        .hidden { display: none !important; }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; background: var(--card); border-left: 5px solid var(--gold); padding: 15px; border-radius: 8px; z-index: 9999; display: none; box-shadow: 0 10px 30px #000; }
+        .merchant-rep { font-size: 11px; color: var(--gold); font-weight: bold; }
+        .star-rating { color: var(--gold); font-size: 25px; cursor: pointer; text-align: center; margin: 10px 0; }
+        .modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:5000; display:flex; align-items:center; justify-content:center; }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="toast"><span id="toast-msg"></span></div>
+
+<div id="auth-ui" class="container">
+    <div id="login-box" class="card">
+        <center><h1 style="color:var(--gold);">NEXUS PRO</h1></center>
+        <input type="email" id="l-email" placeholder="Email">
+        <input type="password" id="l-pass" placeholder="Password">
+        <button onclick="auth('login')">LOGIN</button>
+        <p onclick="view('signup')" style="color:var(--gold); cursor:pointer; font-size:12px; text-align:center;">Register Account</p>
+    </div>
+    <div id="signup-box" class="card hidden">
+        <h2>Register</h2>
+        <input id="s-name" placeholder="Full Name">
+        <input id="s-email" placeholder="Email">
+        <input id="s-phone" placeholder="Phone">
+        <input type="password" id="s-pass" placeholder="Password">
+        <select id="s-q"><option>Pet name?</option><option>First Car?</option></select>
+        <input id="s-a" placeholder="Answer">
+        <select id="s-role"><option value="Buyer">Buyer</option><option value="Seller">Merchant</option></select>
+        <button onclick="auth('signup')">SIGN UP</button>
+    </div>
+</div>
+
+<div id="main-ui" class="container hidden">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><b id="u-name"></b> <span id="u-kyc" style="font-size:10px; background:#444; padding:2px 5px;"></span></div>
+        <button onclick="logout()" style="width:auto; padding:5px 10px; background:var(--red); color:#fff; font-size:10px;">LOGOUT</button>
+    </div>
+    <div class="tab-bar">
+        <div class="tab-btn active" onclick="tab(0)">MARKET</div>
+        <div id="seller-tab" class="tab-btn hidden" onclick="tab(1)">MERCHANT</div>
+        <div class="tab-btn" onclick="tab(2)">KYC</div>
+        <div class="tab-btn" onclick="tab(3)">HISTORY</div>
+    </div>
+    <div id="tab0"><div id="market-list"></div></div>
+    <div id="tab1" class="hidden">
+        <div class="card"><h3>Escrow Balance</h3><div id="live-bal"></div></div>
+        <div class="card">
+            <h3>Post Ad</h3>
+            <select id="p-coin"></select>
+            <input type="number" id="p-qty" placeholder="Quantity">
+            <input type="number" id="p-price" placeholder="Price (₦)">
+            <button onclick="postAd()">PUBLISH</button>
+        </div>
+    </div>
+    <div id="tab2" class="hidden">
+        <div class="card">
+            <h3>KYC Documents</h3>
+            <input id="k-type" placeholder="ID Type">
+            <input id="k-num" placeholder="ID Number">
+            <input id="k-bank" placeholder="Bank Name">
+            <input id="k-acc" placeholder="Account Number">
+            <button onclick="subK()">SUBMIT KYC</button>
+        </div>
+    </div>
+    <div id="tab3" class="hidden"><div id="hist-list"></div></div>
+</div>
+
+<div id="admin-ui" class="container hidden">
+    <div class="card" style="text-align:center;">
+        <small>Total Commissions</small>
+        <h1 id="admin-earned" style="color:var(--gold);">$0.00</h1>
+        <button onclick="logout()" style="background:var(--red); color:#fff;">LOGOUT</button>
+    </div>
+    <div class="card"><h3>Tasks & Disputes</h3><div id="a-tasks"></div></div>
+    <div class="card"><h3>System Settings</h3><div id="a-sets"></div><button onclick="saveSets()">SAVE</button></div>
+</div>
+
+<div id="rate-modal" class="modal hidden">
+    <div class="card" style="width:85%;">
+        <h3>Rate Experience</h3>
+        <div class="star-rating"><span onclick="setStars(1)">☆</span><span onclick="setStars(2)">☆</span><span onclick="setStars(3)">☆</span><span onclick="setStars(4)">☆</span><span onclick="setStars(5)">☆</span></div>
+        <input id="rate-comment" placeholder="Feedback...">
+        <button onclick="confirmRating()">SUBMIT</button>
+    </div>
+</div>
+
+<div id="disp-modal" class="modal hidden">
+    <div class="card" style="width:85%;">
+        <h3>Report Trade</h3>
+        <input id="disp-reason" placeholder="What is the problem?">
+        <input id="disp-evidence" placeholder="Link to Proof">
+        <button onclick="confirmDisp()">FILE DISPUTE</button>
+        <button onclick="closeModals()" style="background:#555;">CANCEL</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxOX_I27yh_km1JPO8shrdigPiixzomQKQlaMimLnicaBIX16D6LLHZRKFPgHdjjTMR/exec";
+    let user, settings, selStars=0, curMerch="", curTrans="";
+
+    function notify(m){ const t=document.getElementById('toast'); document.getElementById('toast-msg').innerText=m; t.style.display='block'; setTimeout(()=>t.style.display='none',3000); }
+    function view(v){ document.getElementById('login-box').classList.add('hidden'); document.getElementById('signup-box').classList.add('hidden'); document.getElementById(v+'-box').classList.remove('hidden'); }
+    function tab(n){ [0,1,2,3].forEach(i=>document.getElementById('tab'+i).classList.toggle('hidden', i!==n)); }
+    function logout(){ localStorage.clear(); location.reload(); }
+    function closeModals(){ document.querySelectorAll('.modal').forEach(m=>m.classList.add('hidden')); }
+
+    async function auth(act){
+        let p = { action: act, email: document.getElementById('l-email').value || document.getElementById('s-email').value, pass: document.getElementById('l-pass').value || document.getElementById('s-pass').value, name: document.getElementById('s-name').value, role: document.getElementById('s-role').value, phone: document.getElementById('s-phone').value, secQ: document.getElementById('s-q').value, secA: document.getElementById('s-a').value };
+        const r = await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(p)});
+        const d = await r.json();
+        if(d.status==='user'||d.status==='admin'||d.status==='ok'){ if(act!=='signup'){ localStorage.setItem('p2p_sess', JSON.stringify({email:p.email, pass:p.pass})); location.reload(); } else { notify("Success! Login now."); view('login'); } }
+    }
+
+    async function call(act, extra={}){
+        let p = { action: act, email: user ? user.email : JSON.parse(localStorage.getItem('p2p_sess')).email, ...extra };
+        const r = await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(p)});
+        const d = await r.json(); if(d.msg) notify(d.msg);
+        if(d.status==='admin'){
+            document.getElementById('auth-ui').classList.add('hidden'); document.getElementById('admin-ui').classList.remove('hidden');
+            document.getElementById('admin-earned').innerText = d.earnings;
+            let t = ""; d.users.forEach(u => { if(u[6] === "Awaiting Review") t += `<div class="card">KYC: ${u[4]}<button onclick="call('kycReview',{target:'${u[0]}',status:'Verified'})">APPROVE</button></div>`; });
+            d.trans.forEach(tr => { if(tr[5] === 'Pending' || tr[5] === 'Disputed') t += `<div class="card">${tr[5]}: ${tr[1]} (${tr[2]} ${tr[3]})<button onclick="call('approveAction',{id:'${tr[0]}'})">RELEASE</button></div>`; });
+            document.getElementById('a-tasks').innerHTML = t;
+        } else if(d.status==='user'){
+            user=d.user; settings=d.settings;
+            document.getElementById('auth-ui').classList.add('hidden'); document.getElementById('main-ui').classList.remove('hidden');
+            document.getElementById('u-name').innerText = user.name; document.getElementById('u-kyc').innerText = user.kyc;
+            if(user.role==='Seller'){ document.getElementById('seller-tab').classList.remove('hidden'); }
+            renderMkt(d.allAds); renderHist(d.history); loadS();
+        }
+    }
+
+    function renderMkt(ads){
+        let h = ""; ads.forEach((ad, i) => { if(i === 0 || ad[4] !== "ACTIVE") return;
+            h += `<div class="card"><b>${ad[2]}</b> <span class="merchant-rep">🏆 ${ad[7]}</span><br>Price: ₦${ad[3]}<br><small>Seller: ${ad[1]}</small></div>`;
+        });
+        document.getElementById('market-list').innerHTML = h;
+    }
+
+    function renderHist(h){
+        let s = ""; h.reverse().forEach(r => {
+            let btns = "";
+            if(r[5] === 'Pending') btns = `<button onclick="openDisp('${r[0]}','${r[9]}')" style="background:var(--red); width:auto;">REPORT</button>`;
+            if(user.role === 'Seller' && r[5] === 'Pending') btns += `<button onclick="call('autoRelease',{id:'${r[0]}'})" style="background:var(--green); width:auto; margin-left:5px;">RELEASE</button>`;
+            s += `<div class="card">${r[4]} ${r[3]} [${r[5]}]<br>${btns}</div>`;
+            if(r[5] === 'Completed' && !localStorage.getItem('r_'+r[0]) && user.role === 'Buyer') { curMerch=r[9]; curTrans=r[0]; document.getElementById('rate-modal').classList.remove('hidden'); }
+        });
+        document.getElementById('hist-list').innerHTML = s;
+    }
+
+    function setStars(n){ selStars=n; document.querySelectorAll('.star-rating span').forEach((s,i)=>s.innerText=i<n?'★':'☆'); }
+    async function confirmRating(){ await call('submitRating',{merchant:curMerch, stars:selStars, comment:document.getElementById('rate-comment').value}); localStorage.setItem('r_'+curTrans, 't'); closeModals(); }
+    function openDisp(id, def){ curTrans=id; curMerch=def; document.getElementById('disp-modal').classList.remove('hidden'); }
+    async function confirmDisp(){ await call('fileDispute',{transId:curTrans, defendant:curMerch, reason:document.getElementById('disp-reason').value, evidence:document.getElementById('disp-evidence').value}); closeModals(); }
+
+    function loadS(){ ['p-coin'].forEach(id=>{ const sel=document.getElementById(id); sel.innerHTML=""; for(let k in settings) if(k.includes('_Admin')) sel.innerHTML+=`<option value="${k.replace('_Admin','')}">${k.replace('_Admin','')}</option>`; }); }
+    function postAd(){ call('postAd', {coin: document.getElementById('p-coin').value, qty: document.getElementById('p-qty').value, price: document.getElementById('p-price').value}); }
+    function subK(){ call('submitKYC', {idType: document.getElementById('k-type').value, idNum: document.getElementById('k-num').value, bank: document.getElementById('k-bank').value, acc: document.getElementById('k-acc').value}); }
+
+    window.onload = () => { if(localStorage.getItem('p2p_sess')) call('login', JSON.parse(localStorage.getItem('p2p_sess'))); };
+</script>
+</body>
+</html>
